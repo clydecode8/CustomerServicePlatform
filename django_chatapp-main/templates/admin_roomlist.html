@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Room List</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(135deg, #020617, #0f172a);
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+        }
+
+        .container {
+            margin-top: 40px;
+            max-width: 700px;
+        }
+
+        h2, h4 {
+            background: linear-gradient(90deg, #22c55e, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+
+        /* Room List */
+        .room-list .list-group-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(10px);
+            transition: 0.3s;
+        }
+
+        .room-list .list-group-item:hover {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .room-list a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-weight: 500;
+            display: block;
+        }
+
+        .room-list a:hover {
+            color: #22c55e;
+        }
+
+        /* Notification Box */
+        .notification-box {
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 15px;
+            height: 400px;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px rgba(0,255,255,0.1);
+        }
+
+        .notification-item {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: 0.2s;
+            border-radius: 8px;
+        }
+
+        .notification-item:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .unread {
+            font-weight: bold;
+            color: #22c55e;
+        }
+
+        .read {
+            color: #94a3b8;
+        }
+
+        .timestamp {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        /* Scrollbar (optional but nice) */
+        .notification-box::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .notification-box::-webkit-scrollbar-thumb {
+            background: #22c55e;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2 class="mb-4">Admin Room List</h2>
+
+    <!-- Room List -->
+    <ul class="list-group room-list">
+        {% for room in rooms %}
+            <li class="list-group-item">
+                <a href="/{{ room.name }}/?username=Admin">
+                    {{ room.name }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <!-- Notifications -->
+    <h4 class="mt-4">🔔 Notifications</h4>
+
+    <div id="notification-container" class="notification-box"></div>
+
+</div>
+
+<script>
+    const container = document.getElementById('notification-container');
+
+    // ✅ Load history (with read/unread)
+    window.onload = function () {
+        fetch('/notifications/history/')
+            .then(res => res.json())
+            .then(data => {
+                container.innerHTML = "";
+
+                data.forEach(item => {
+                    addNotification(item);
+                });
+
+                container.scrollTop = container.scrollHeight;
+            });
+    };
+
+    // ✅ Function to render notification
+    function addNotification(item) {
+        const isUnread = !item.is_read;
+
+        const div = document.createElement("div");
+        div.classList.add("notification-item");
+        div.classList.add(isUnread ? "unread" : "read");
+
+        div.innerHTML = `
+            <div>📩 Room ${item.room}</div>
+            <div><strong>From:</strong> ${item.username}</div>
+            <div>${item.message}</div>
+            <div><strong>Status:</strong> ${item.is_read ? "Read" : "Unread"}</div>
+            <div class="timestamp">${item.date || ""}</div>
+        `;
+
+        container.appendChild(div);
+    }
+
+    // ✅ WebSocket for real-time
+    const adminSocket = new WebSocket('ws://localhost:8080/admin/notifications');
+
+    adminSocket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        const newItem = {
+            room: data.room,
+            username: data.username,
+            message: data.message,
+            is_read: false   
+        };
+
+        addNotification(newItem);
+
+        container.scrollTop = container.scrollHeight;
+    };
+
+    adminSocket.onerror = function(error) {
+        console.error("WebSocket Error:", error);
+    };
+
+    adminSocket.onclose = function(event) {
+        console.log("WebSocket closed:", event);
+    };
+</script>
+
+</body>
+</html>

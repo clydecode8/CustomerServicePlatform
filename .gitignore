@@ -1,0 +1,60 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Django
+db.sqlite3
+media/
+staticfiles/
+
+# Flask / ML generated files
+*.pkl
+*.joblib
+*.h5
+*.keras
+*.ipynb_checkpoints/
+final/backup/
+
+# Java / Spring Boot
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.next/
+astro/dist/
+
+# Docker / logs
+*.log
+logs/
+docker-data/
+
+# Local uploads
+uploads/

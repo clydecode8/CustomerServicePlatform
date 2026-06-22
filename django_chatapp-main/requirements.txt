@@ -1,0 +1,4 @@
+Django>=4.2
+psycopg2-binary==2.9.3 
+redis == 5.0.7
+channels == 4.2.0

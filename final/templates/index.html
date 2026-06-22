@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat Bot</title>
+    <style>
+        body, html {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: Arial, sans-serif;
+        background-color: #f0f2f5;
+    }
+    .container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+    }
+    .header {
+        background-color: #4a4a4a;
+        color: #ffffff;
+        padding: 15px;
+        font-size: 20px;
+        font-weight: bold;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .chat-area {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+    }
+    .respond, .input {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+    }
+    .message {
+        max-width: 80%;
+        margin-bottom: 15px;
+        padding: 10px 15px;
+        border-radius: 18px;
+        clear: both;
+    }
+    .message-left {
+        background-color: #e9e9eb;
+        float: left;
+    }
+    .message-right {
+        background-color: #007bff;
+        color: white;
+        float: right;
+    }
+    .bottom-area {
+        display: flex;
+        padding: 15px;
+        background-color: #ffffff;
+        border-top: 1px solid #e0e0e0;
+    }
+    #user-input {
+        flex: 1;
+        padding: 10px;
+        font-size: 16px;
+        border: 1px solid #ccc;
+        border-radius: 20px;
+        margin-right: 10px;
+    }
+    #send-button {
+        padding: 10px 20px;
+        font-size: 16px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+    }
+    #send-button:hover {
+        background-color: #0056b3;
+    }
+    #model-select {
+        margin-left: 10px;
+        padding: 10px;
+        font-size: 16px;
+        border: 1px solid #ccc;
+        border-radius: 10px;
+    }
+        #microphone-button {
+            padding: 10px;
+            font-size: 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        #microphone-button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">AI Chat Bot</div>
+    <div class="chat-area">
+        <div class="respond" id="chat-container"></div>
+    </div>
+    <div class="bottom-area">
+        <input type="text" id="user-input" placeholder="Type your message...">
+        <button id="microphone-button">🎤</button> <!-- Microphone Button -->
+        <button id="send-button">Send</button>
+        <select id="model-select">
+            <option value="neural-network">Neural Network</option>
+            <option value="knn">KNN</option>
+            <option value="random-forest">Random Forest</option>
+            <option value="svm">SVM</option>
+        </select>
+    </div>
+    
+</div>
+
+<script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    let isRecording = false;  // To track recording status
+    let currentSpeech;  // To hold the current speech synthesis object
+    let isSpeaking = false;  // To track if speech is ongoing
+
+    // Function to handle speech synthesis with start/stop toggle
+    function readOutLoud(message) {
+        if (isSpeaking) {
+            console.log("Stopping current speech");
+            window.speechSynthesis.cancel();  // Stop ongoing speech
+            isSpeaking = false;
+        } else {
+            console.log("Starting speech");
+            currentSpeech = new SpeechSynthesisUtterance(message);
+            currentSpeech.volume = 1;  // Volume: 0 to 1
+            currentSpeech.rate = 1;    // Rate: 0.1 to 10
+            currentSpeech.pitch = 1;   // Pitch: 0 to 2
+
+            // Mark speaking as true when speech starts
+            currentSpeech.onstart = () => {
+                isSpeaking = true;
+                console.log("Speech started");
+            };
+
+            // Mark speaking as false when speech ends
+            currentSpeech.onend = () => {
+                isSpeaking = false;
+                console.log("Speech ended");
+            };
+
+            window.speechSynthesis.speak(currentSpeech);
+        }
+    }
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById('user-input').value = transcript;  // Insert recognized text into input
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Error occurred in recognition:", event.error);
+        };
+    } else {
+        alert("Speech recognition is not supported in your browser.");
+    }
+    // Add event listener for microphone button click (start/stop recording)
+    const microphoneButton = document.getElementById('microphone-button');
+    microphoneButton.addEventListener('click', () => {
+        if (recognition) {
+            if (isRecording) {
+                recognition.stop();  // Stop recording
+                isRecording = false;
+                microphoneButton.innerHTML = '🎤';  // Reset the microphone icon
+            } else {
+                recognition.start();  // Start recording
+                isRecording = true;
+                microphoneButton.innerHTML = '🔴';  // Change icon to indicate recording is active
+            }
+        } else {
+            alert("Speech recognition is not supported in your browser.");
+        }
+    });
+
+    // Variables to manage chat container, input, and buttons
+    const chatContainer = document.getElementById('chat-container');
+    const userInput = document.getElementById('user-input');
+    const sendButton = document.getElementById('send-button');
+    const modelSelect = document.getElementById('model-select');
+
+    // Function to add messages to the chat (aligns left for bot, right for user)
+    // Function to add messages to the chat (aligns left for bot, right for user)
+    function addMessage(message, isUser) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'message-right' : 'message-left'}`;  // Ensure alignment based on user/bot
+        
+        // Set message content
+        messageDiv.innerHTML = message.replace(/\n/g, '<br>');  // Handle new lines
+
+        // If it's a bot message, add a speaker button for text-to-speech
+        if (!isUser) {
+            const speakerButton = document.createElement('button');
+            speakerButton.innerHTML = '🔊';  // Speaker icon
+            speakerButton.style.marginLeft = '10px';
+            speakerButton.style.cursor = 'pointer';
+            speakerButton.style.background = 'none';
+            speakerButton.style.border = 'none';
+            speakerButton.style.fontSize = '18px';
+
+            // Add event to read out the bot message
+            speakerButton.addEventListener('click', () => {
+                readOutLoud(message);
+            });
+
+            messageDiv.appendChild(speakerButton);  // Attach speaker button to bot message
+        }
+
+        chatContainer.appendChild(messageDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;  // Scroll to the latest message
+    }
+
+    // Function to handle sending messages
+    // Function to handle sending messages
+    function sendMessage() {
+        const message = userInput.value.trim();
+        const selectedModel = modelSelect.value;  // Get the selected model from the dropdown
+
+        if (message) {
+            addMessage(message, true);  // Add user message (on the right)
+
+            // Send the message and model to the backend
+            fetch('/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    model: selectedModel  // Include the selected model in the request
+                }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                const botResponse = data.response;
+                addMessage(`${selectedModel} bot: ${botResponse}`, false);  // Add bot message (on the left)
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                addMessage('Error connecting to the bot.', false);  // Error message from bot
+            });
+
+            userInput.value = '';  // Clear input after sending
+        }
+    }
+
+    // Add event listeners for sending messages
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            sendMessage();  // Send message when Enter is pressed
+        }
+    });
+
+    sendButton.addEventListener('click', sendMessage);  // Send message when the Send button is clicked
+
+    // Add event listeners for sending messages
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    sendButton.addEventListener('click', sendMessage);
+
+    // Initial message from the bot
+    addMessage("neural-network bot: Hello! I'm the AI Chat Bot. How can I assist you today?", false);
+
+    // Update bot's model name when model is changed
+    modelSelect.addEventListener('change', () => {
+        const selectedModel = modelSelect.value;
+        addMessage(`${selectedModel} bot: I've switched to the ${selectedModel} model. How can I help you?`, false);
+    });
+
+</script>
+
+</body>
+</html>

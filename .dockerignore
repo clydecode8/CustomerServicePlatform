@@ -1,0 +1,12 @@
+__pycache__
+.git
+.venv
+venv
+env
+*.log
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+data/
+logs/

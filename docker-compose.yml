@@ -1,0 +1,73 @@
+services:
+  django_chat:
+    build:
+      context: ./django_chatapp-main
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./django_chatapp-main:/app
+    depends_on:
+      - redis
+      - db
+    environment:
+      - REDIS_HOST=redis  
+    networks:
+      - app-network
+
+  flask_chatbot:
+    build:
+      context: ./final
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./final:/app
+    networks:  
+      - app-network
+
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: chatapp
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:  
+      - app-network
+
+  springboot-admin:
+    image: alert-admin
+    build: ./cssystem
+    ports:
+      - "8080:8080"
+    networks:
+      - app-network
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 30s
+      retries: 3
+    volumes:
+      - redis_data:/data  
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge  #for communication between containers
+
+volumes:
+  postgres_data:
+  redis_data:
